@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>印度尼帕病毒疫情互動式腦圖</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #1a237e, #283593);
+            color: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(26, 35, 126, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 900px;
+            margin: 0 auto 15px;
+            font-weight: 300;
+        }
+        
+        .update-date {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            margin-top: 10px;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .mindmap-container {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+            border: 1px solid #eaeaea;
+            min-height: 750px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .mindmap-title {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .mindmap-title i {
+            color: #3498db;
+        }
+        
+        .mindmap-wrapper {
+            flex: 1;
+            position: relative;
+            overflow: auto;
+        }
+        
+        #mindmap {
+            width: 100%;
+            height: 100%;
+            min-height: 680px;
+        }
+        
+        .info-panel {
+            flex: 0 0 380px;
+            background: white;
+            border-radius: 16px;
+            padding: 0;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+            border: 1px solid #eaeaea;
+            display: flex;
+            flex-direction: column;
+            max-height: 800px;
+        }
+        
+        .info-header {
+            padding: 25px 25px 15px;
+            border-bottom: 1px solid #f0f0f0;
+            background: #f8fafc;
+            border-radius: 16px 16px 0 0;
+        }
+        
+        .info-title {
+            font-size: 1.6rem;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .info-title i {
+            color: #3498db;
+        }
+        
+        .info-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px;
+        }
+        
+        .default-message {
+            text-align: center;
+            padding: 60px 30px;
+            color: #7f8c8d;
+        }
+        
+        .default-message i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: #d1d8e0;
+            opacity: 0.7;
+        }
+        
+        .default-message h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #4a5568;
+        }
+        
+        .default-message p {
+            font-size: 1.05rem;
+            line-height: 1.7;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+        
+        .node-details {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .node-details.active {
+            display: block;
+        }
+        
+        .detail-header {
+            background: linear-gradient(135deg, #f8fafc, #eef2f7);
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border-left: 5px solid #3498db;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        }
+        
+        .detail-title {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .detail-subtitle {
+            color: #5a6c7d;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        
+        .detail-content {
+            padding: 5px 0 20px;
+        }
+        
+        .detail-content h4 {
+            color: #2c3e50;
+            margin: 20px 0 12px;
+            font-size: 1.2rem;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        
+        .detail-content ul {
+            padding-left: 22px;
+            margin-bottom: 20px;
+        }
+        
+        .detail-content li {
+            margin-bottom: 10px;
+            line-height: 1.6;
+            position: relative;
+        }
+        
+        .detail-content li:before {
+            content: "•";
+            color: #3498db;
+            font-weight: bold;
+            display: inline-block;
+            width: 1em;
+            margin-left: -1em;
+            position: absolute;
+            left: 0;
+        }
+        
+        .resource-links {
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 1px solid #e2e8f0;
+        }
+        
+        .resource-links h4 {
+            margin-bottom: 18px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+        }
+        
+        .resource-link {
+            display: flex;
+            align-items: center;
+            padding: 14px 18px;
+            background-color: #f8fafc;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            text-decoration: none;
+            color: #2c3e50;
+            transition: all 0.3s;
+            border: 1px solid #e2e8f0;
+            gap: 12px;
+        }
+        
+        .resource-link:hover {
+            background-color: #e3f2fd;
+            border-color: #bbdefb;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .resource-link i {
+            color: #3498db;
+            font-size: 1.1rem;
+        }
+        
+        .resource-text {
+            flex: 1;
+        }
+        
+        .resource-arrow {
+            color: #90a4ae;
+            font-size: 0.9rem;
+        }
+        
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 25px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 25px;
+            border-top: 1px solid #eaeaea;
+            color: #5a6c7d;
+            font-size: 0.95rem;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.03);
+        }
+        
+        .instructions {
+            background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border-left: 5px solid #5c6bc0;
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+        }
+        
+        .instructions i {
+            color: #5c6bc0;
+            font-size: 1.5rem;
+            margin-top: 2px;
+        }
+        
+        .instructions p {
+            flex: 1;
+            line-height: 1.7;
+        }
+        
+        .instructions strong {
+            color: #1a237e;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .info-panel {
+                flex: 1;
+            }
+            
+            .mindmap-container {
+                min-height: 600px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+            
+            .mindmap-container, .info-panel {
+                padding: 20px;
+            }
+        }
+        
+        /* D3 腦圖樣式 - 修正文字重疊 */
+        .node circle {
+            stroke-width: 2.5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .node text {
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            text-shadow: 1px 1px 2px white, -1px -1px 2px white, 1px -1px 2px white, -1px 1px 2px white;
+            paint-order: stroke;
+            stroke: white;
+            stroke-width: 3px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        
+        .node:hover circle {
+            stroke-width: 4px;
+            filter: drop-shadow(0 0 8px rgba(52, 152, 219, 0.5));
+        }
+        
+        .link {
+            fill: none;
+            stroke: #c5cae9;
+            stroke-width: 2px;
+            transition: stroke 0.3s;
+        }
+        
+        .node:hover ~ .link {
+            stroke: #9fa8da;
+        }
+        
+        /* 控制文字不超出視圖 */
+        .node {
+            overflow: visible;
+        }
+        
+        /* 確保文字有足夠空間 */
+        text {
+            word-spacing: 0;
+            letter-spacing: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-virus"></i> 印度尼帕病毒疫情互動式腦圖</h1>
+            <p class="subtitle">點擊腦圖節點查看詳細資訊及相關資料連結。本腦圖基於2026年1月印度尼帕病毒疫情數據構建，資料持續更新中。</p>
+            <div class="update-date">最後更新：2026年1月27日</div>
+        </header>
+        
+        <div class="instructions">
+            <i class="fas fa-mouse-pointer"></i>
+            <p><strong>使用說明：</strong> 點擊下方腦圖中的任何節點，右側面板將顯示該節點的詳細資訊、相關數據及資料來源連結。節點顏色代表不同主題類別，請參考下方圖例。</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="mindmap-container">
+                <div class="mindmap-title">
+                    <i class="fas fa-project-diagram"></i> 疫情腦圖可視化
+                </div>
+                <div class="mindmap-wrapper">
+                    <div id="mindmap"></div>
+                </div>
+                
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #2c3e50;"></div>
+                        <span>核心主題</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #3498db;"></div>
+                        <span>疫情詳情</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #e74c3c;"></div>
+                        <span>傳播途徑</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #2ecc71;"></div>
+                        <span>臨床症狀</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #9b59b6;"></div>
+                        <span>當前現狀</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="info-panel">
+                <div class="info-header">
+                    <h2 class="info-title"><i class="fas fa-info-circle"></i> 節點資訊詳情</h2>
+                </div>
+                
+                <div class="info-content">
+                    <div class="default-message" id="default-info">
+                        <i class="fas fa-hand-pointer"></i>
+                        <h3>點擊腦圖節點查看詳細資訊</h3>
+                        <p>選擇左側腦圖中的任意節點，此處將顯示該主題的詳細內容、數據來源和相關資料連結。</p>
+                    </div>
+                    
+                    <!-- 節點詳情內容將通過JavaScript動態生成 -->
+                    <div id="node-details-container"></div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>資料來源：世界衛生組織(WHO)、印度衛生部、美國CDC、各衛生機構公開報告 | 資料僅供參考，實際疫情數據請參考官方衛生部門發布的資訊</p>
+            <p style="margin-top: 10px; font-size: 0.9rem; color: #78909c;">本頁面為資訊可視化演示，使用D3.js與Font Awesome圖標庫</p>
+        </footer>
+    </div>
+
+    <script>
+        // 腦圖數據 - 繁體中文
+        const mindmapData = {
+            name: "印度尼帕病毒疫情",
+            children: [
+                {
+                    name: "疫情核心詳情",
+                    color: "#3498db",
+                    details: {
+                        title: "疫情核心詳情",
+                        content: `<p>2026年1月下旬，印度西孟加拉邦爆發尼帕病毒疫情。首例症狀出現於2025年12月31日至2026年1月2日之間。</p>
+                        
+                        <h4>主要資訊</h4>
+                        <ul>
+                            <li><strong>爆發時間：</strong>2026年1月下旬</li>
+                            <li><strong>爆發地點：</strong>印度西孟加拉邦，主要集中在首府加爾各答及周邊區域</li>
+                            <li><strong>病毒分類：</strong>副黏液病毒科亨尼帕病毒屬，BSL-4級病原體</li>
+                            <li><strong>致死率：</strong>40%-75%，局部疫情可高達100%</li>
+                            <li><strong>防治現狀：</strong>暫無獲批疫苗及特效藥，僅支持性護理</li>
+                        </ul>
+                        
+                        <h4>補充說明</h4>
+                        <p>世界衛生組織(WHO)將尼帕病毒列為「優先病原體」，具有引發下一次大流行的潛力。病毒在環境中相對穩定，需嚴格防護措施。</p>`,
+                        resources: [
+                            { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                        ]
+                    },
+                    children: [
+                        {
+                            name: "時間與地點",
+                            details: {
+                                title: "時間與地點",
+                                content: `<p>本次疫情於2026年1月下旬在印度西孟加拉邦爆發，主要集中在首府加爾各答及周邊地區。</p>
+                                
+                                <h4>時間線</h4>
+                                <ul>
+                                    <li><strong>最早病例：</strong>症狀出現於2025年12月31日至2026年1月2日</li>
+                                    <li><strong>確認時間：</strong>2026年1月13日確認首兩例病例</li>
+                                    <li><strong>通報時間：</strong>2026年1月15日向WHO通報</li>
+                                </ul>
+                                
+                                <h4>地理位置</h4>
+                                <ul>
+                                    <li><strong>核心區域：</strong>西孟加拉邦加爾各答及周邊地區</li>
+                                    <li><strong>地理特徵：</strong>該地區果蝠種群密集，增加了病毒傳播風險</li>
+                                    <li><strong>影響範圍：</strong>主要局限於醫療機構及密切接觸者</li>
+                                </ul>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        },
+                        {
+                            name: "病毒特性",
+                            details: {
+                                title: "病毒特性",
+                                content: `<p>尼帕病毒是一種由果蝠傳播的人畜共患病毒，屬於副黏液病毒科，需要在BSL-4實驗室操作。</p>
+                                
+                                <h4>病毒結構與特性</h4>
+                                <ul>
+                                    <li><strong>病毒結構：</strong>有囊膜單股負鏈RNA球形病毒</li>
+                                    <li><strong>WHO分類：</strong>"優先病原體"，具有大流行潛力</li>
+                                    <li><strong>環境穩定性：</strong>70℃存活≥1小時，100℃15分鐘徹底滅活</li>
+                                    <li><strong>滅活方法：</strong>肥皂、次氯酸鈉可有效滅活病毒</li>
+                                    <li><strong>自然宿主：</strong>果蝠（狐蝠屬），尿液半衰期18小時</li>
+                                </ul>
+                                
+                                <h4>實驗室要求</h4>
+                                <p>由於尼帕病毒的高致死率，所有實驗室操作必須在BSL-4（生物安全等級4）實驗室中進行，工作人員需穿著正壓防護服。</p>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    name: "傳播途徑",
+                    color: "#e74c3c",
+                    details: {
+                        title: "傳播途徑",
+                        content: `<p>尼帕病毒主要通過三種途徑傳播：動物傳人、人傳人和間接接觸傳播。了解這些途徑對防控至關重要。</p>
+                        
+                        <h4>主要傳播方式</h4>
+                        <ul>
+                            <li><strong>動物傳人：</strong>主要途徑，通過接觸感染動物或食用污染食物</li>
+                            <li><strong>人傳人：</strong>密切接觸感染者，易發生院內聚集感染</li>
+                            <li><strong>間接接觸：</strong>接觸污染的環境表面傳播</li>
+                        </ul>
+                        
+                        <h4>傳播效率</h4>
+                        <p>尼帕病毒的基本傳染數(R₀)通常小於1，說明持續人傳人能力有限。但密切接觸會顯著提高風險，尤其在醫療環境中。</p>`,
+                        resources: [
+                            { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                        ]
+                    },
+                    children: [
+                        {
+                            name: "動物傳人",
+                            details: {
+                                title: "動物傳人（主要途徑）",
+                                content: `<p>尼帕病毒的自然宿主是果蝠，可通過直接接觸或食用被污染的食物傳播給人類。</p>
+                                
+                                <h4>傳播機制</h4>
+                                <ul>
+                                    <li><strong>源頭宿主：</strong>果蝠（狐蝠屬），在種群中持續循環</li>
+                                    <li><strong>直接接觸：</strong>接觸蝙蝠分泌物（尿液、唾液、糞便）</li>
+                                    <li><strong>食源性傳播：</strong>食用被蝙蝠污染的食物（生椰棗汁、未清洗水果）</li>
+                                    <li><strong>中間宿主：</strong>豬、馬等動物接觸蝙蝠排泄物後感染，成為病毒"放大器"</li>
+                                </ul>
+                                
+                                <h4>歷史案例</h4>
+                                <p>1998-1999年馬來西亞疫情與豬場有關，當時豬隻作為中間宿主將病毒傳播給人類，導致265人感染，105人死亡。</p>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        },
+                        {
+                            name: "人傳人",
+                            details: {
+                                title: "人傳人（聚集爆發關鍵）",
+                                content: `<p>尼帕病毒可通過密切接觸在人與人之間傳播，尤其在醫療環境中風險極高。</p>
+                                
+                                <h4>傳播方式</h4>
+                                <ul>
+                                    <li><strong>接觸傳播：</strong>接觸患者呼吸道分泌物、血液、尿液</li>
+                                    <li><strong>院內感染：</strong>無防護的醫護操作，醫療環境污染</li>
+                                    <li><strong>飛沫傳播：</strong>短距離飛沫傳播，非空氣傳播</li>
+                                    <li><strong>家庭傳播：</strong>照顧患者時密切接觸導致傳播</li>
+                                </ul>
+                                
+                                <h4>傳播效率</h4>
+                                <p>密切接觸會顯著提高傳播風險，易引發聚集性疫情。本次印度疫情中，5例確診病例中有4例為醫護人員，顯示明顯的院內傳播鏈。</p>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        },
+                        {
+                            name: "間接接觸",
+                            details: {
+                                title: "間接接觸（環境傳播）",
+                                content: `<p>尼帕病毒在特定環境中可存活數小時至數天，增加了通過污染表面傳播的風險。</p>
+                                
+                                <h4>環境穩定性</h4>
+                                <ul>
+                                    <li><strong>污染表面：</strong>床單、衣物、醫療器械等</li>
+                                    <li><strong>病毒存活：</strong>在適宜環境（合適溫濕度、有機物）中可存活數天</li>
+                                    <li><strong>果蝠尿液：</strong>半衰期約18小時</li>
+                                    <li><strong>棗棕櫚汁：</strong>22℃環境下可存活7天</li>
+                                </ul>
+                                
+                                <h4>防控重點</h4>
+                                <p>環境消毒（肥皂、含氯消毒劑）和手部衛生至關重要。醫療機構需嚴格執行環境消毒程序，防止病毒通過污染表面傳播。</p>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    name: "臨床症狀",
+                    color: "#2ecc71",
+                    details: {
+                        title: "臨床症狀",
+                        content: `<p>尼帕病毒感染的症狀從輕微流感樣症狀到致命性腦炎不等，潛伏期長且個體差異大。</p>
+                        
+                        <h4>疾病進程</h4>
+                        <ul>
+                            <li><strong>潛伏期：</strong>通常3-14天，最長可達45天</li>
+                            <li><strong>初期症狀：</strong>類似流感，易誤判</li>
+                            <li><strong>重症表現：</strong>24-48小時內迅速惡化，導致腦炎和呼吸窘迫</li>
+                            <li><strong>致死原因：</strong>攻擊腦肺、逃避免疫引發多器官衰竭</li>
+                        </ul>
+                        
+                        <h4>後遺症</h4>
+                        <p>存活者可能有神經系統後遺症，包括持續性癲癇、人格改變和認知障礙。約20%的存活者有長期神經系統問題。</p>`,
+                        resources: [
+                            { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                        ]
+                    },
+                    children: [
+                        {
+                            name: "潛伏期",
+                            details: {
+                                title: "潛伏期",
+                                content: `<p>尼帕病毒的潛伏期變化範圍大，從幾天到一個半月不等，且潛伏期可能具有傳染性。</p>
+                                
+                                <h4>時間範圍</h4>
+                                <ul>
+                                    <li><strong>通常潛伏期：</strong>3-14天</li>
+                                    <li><strong>最長潛伏期：</strong>可達45天</li>
+                                    <li><strong>中位數：</strong>約9-10天</li>
+                                </ul>
+                                
+                                <h4>防控挑戰</h4>
+                                <ul>
+                                    <li><strong>傳染性：</strong>潛伏期可能具有傳染性，增加了防控難度</li>
+                                    <li><strong>監測期：</strong>接觸者通常需要監測21天，高風險情況延長至45天</li>
+                                    <li><strong>個體差異：</strong>潛伏期長短與感染劑量、感染途徑和個體免疫狀態有關</li>
+                                </ul>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        },
+                        {
+                            name: "初期症狀",
+                            details: {
+                                title: "初期症狀（類流感）",
+                                content: `<p>尼帕病毒感染初期症狀與普通流感相似，易導致誤診和延遲治療。</p>
+                                
+                                <h4>常見症狀</h4>
+                                <ul>
+                                    <li><strong>發熱：</strong>幾乎所有病例都會出現發熱</li>
+                                    <li><strong>頭痛：</strong>劇烈頭痛，常被描述為"一生中最嚴重的頭痛"</li>
+                                    <li><strong>肌肉酸痛：</strong>全身肌肉疼痛和不適</li>
+                                    <li><strong>嘔吐：</strong>胃腸道症狀明顯</li>
+                                    <li><strong>呼吸道症狀：</strong>部分患者有咳嗽、喉嚨痛、呼吸困難</li>
+                                </ul>
+                                
+                                <h4>診斷挑戰</h4>
+                                <p>初期易誤判為流感、登革熱或其他常見病。在尼帕病毒流行地區，醫生需對有相關旅行史或接觸史的患者保持高度警惕。</p>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        },
+                        {
+                            name: "重症表現",
+                            details: {
+                                title: "重症表現",
+                                content: `<p>約60%的患者會發展為重症，在24-48小時內迅速惡化，出現神經系統和呼吸系統嚴重症狀。</p>
+                                
+                                <h4>神經系統症狀</h4>
+                                <ul>
+                                    <li><strong>早期神經症狀：</strong>嗜睡、意識混亂、定向障礙</li>
+                                    <li><strong>嚴重神經症狀：</strong>抽搐、癲癇、昏迷</li>
+                                    <li><strong>腦炎：</strong>腦腫脹，可導致昏迷和永久性腦損傷</li>
+                                </ul>
+                                
+                                <h4>其他系統症狀</h4>
+                                <ul>
+                                    <li><strong>呼吸系統：</strong>急性呼吸窘迫綜合徵(ARDS)，需要機械通氣</li>
+                                    <li><strong>多器官衰竭：</strong>心、肝、腎功能受損</li>
+                                    <li><strong>死亡率：</strong>重症患者死亡率高達40%-75%</li>
+                                </ul>
+                                
+                                <h4>後遺症</h4>
+                                <p>存活者可能有持續性神經系統問題，包括人格改變、記憶障礙和持續性癲癇發作。</p>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    name: "當前現狀",
+                    color: "#9b59b6",
+                    details: {
+                        title: "當前現狀",
+                        content: `<p>截至2026年1月27日，印度西孟加拉邦的尼帕病毒疫情已得到初步控制，但仍需持續監測。</p>
+                                
+                                <h4>病例數據</h4>
+                                <ul>
+                                    <li><strong>確診情況：</strong>5例確診（1名醫生、3名護士、1名衛生工作者）</li>
+                                    <li><strong>隔離觀察：</strong>近100人被隔離觀察</li>
+                                    <li><strong>病例狀態：</strong>1例危重，其餘病情穩定</li>
+                                </ul>
+                                
+                                <h4>疫情溯源</h4>
+                                <p>最早2名醫護人員可能從未確診即死亡的重症呼吸道患者感染。印度中央已派專家支援溯源與防控。</p>
+                                
+                                <h4>國際響應</h4>
+                                <p>泰國等鄰國已開始對印度旅客進行篩查。WHO正密切監測疫情發展，並準備必要時提供技術支援。</p>`,
+                        resources: [
+                            { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                        ]
+                    },
+                    children: [
+                        {
+                            name: "確診與隔離",
+                            details: {
+                                title: "確診與隔離",
+                                content: `<p>截至2026年1月27日，本次疫情累計確診5例，均為醫護人員，顯示明顯的院內傳播鏈。</p>
+                                
+                                <h4>病例詳情</h4>
+                                <ul>
+                                    <li><strong>確診病例：</strong>5例（1名醫生、3名護士、1名衛生工作者）</li>
+                                    <li><strong>病例狀態：</strong>1例危重，其餘病情穩定</li>
+                                    <li><strong>隔離觀察：</strong>近100名密切接觸者被隔離觀察</li>
+                                    <li><strong>傳播特點：</strong>明顯的院內傳播鏈，醫護人員感染比例高</li>
+                                </ul>
+                                
+                                <h4>檢測與治療</h4>
+                                <ul>
+                                    <li><strong>檢測情況：</strong>所有病例均通過RT-PCR檢測確認</li>
+                                    <li><strong>醫療資源：</strong>患者均在指定醫院接受隔離治療</li>
+                                    <li><strong>治療方法：</strong>支持性治療，包括補液、退燒和呼吸支持</li>
+                                </ul>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        },
+                        {
+                            name: "疫情溯源",
+                            details: {
+                                title: "疫情溯源",
+                                content: `<p>印度衛生部門正在積極追蹤本次疫情的源頭，中央專家組已抵達西孟加拉邦支援調查。</p>
+                                
+                                <h4>溯源工作</h4>
+                                <ul>
+                                    <li><strong>可能源頭：</strong>最早2名醫護人員可能從一位未確診即死亡的重症呼吸道患者感染</li>
+                                    <li><strong>動物檢測：</strong>正在檢測當地動物園和果蝠棲息地的蝙蝠</li>
+                                    <li><strong>基因測序：</strong>對病毒樣本進行全基因組測序，確定毒株來源</li>
+                                </ul>
+                                
+                                <h4>調查方法</h4>
+                                <ul>
+                                    <li><strong>傳播鏈重建：</strong>通過流行病學調查重建完整的傳播鏈</li>
+                                    <li><strong>跨部門協作：</strong>衛生部門、野生動物部門和農業部門聯合調查</li>
+                                    <li><strong>國際合作：</strong>與WHO和其他國際組織分享數據和經驗</li>
+                                </ul>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        },
+                        {
+                            name: "防控措施",
+                            details: {
+                                title: "防控措施",
+                                content: `<p>印度當局已採取多項措施控制疫情擴散，包括強化醫院感染控制、追蹤接觸者和發布公眾健康警示。</p>
+                                
+                                <h4>具體措施</h4>
+                                <ul>
+                                    <li><strong>醫院感染控制：</strong>強化個人防護裝備使用，設立隔離病房</li>
+                                    <li><strong>接觸者追蹤：</strong>追蹤所有密切接觸者並實施健康監測</li>
+                                    <li><strong>公眾警示：</strong>發布健康建議，避免接觸蝙蝠和食用可能污染的食物</li>
+                                    <li><strong>區域限制：</strong>限制疫情核心區域的人員流動</li>
+                                </ul>
+                                
+                                <h4>長期準備</h4>
+                                <ul>
+                                    <li><strong>國際協作：</strong>與WHO和鄰國分享疫情資訊</li>
+                                    <li><strong>疫苗研發：</strong>加快尼帕病毒疫苗的臨床試驗進程</li>
+                                    <li><strong>能力建設：</strong>加強醫療機構處理高風險病原體的能力</li>
+                                </ul>`,
+                                resources: [
+                                    { name: "WHO病原體優先級列表", url: "https://www.who.int/news-room/fact-sheets/detail/nipah-virus" }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        };
+
+        // 初始化腦圖
+        function initMindmap() {
+            const mindmapDiv = document.getElementById('mindmap');
+            const width = mindmapDiv.clientWidth;
+            const height = mindmapDiv.clientHeight;
+            
+            // 清除舊的腦圖
+            d3.select("#mindmap").selectAll("*").remove();
+            
+            // 創建SVG
+            const svg = d3.select("#mindmap")
+                .append("svg")
+                .attr("width", width)
+                .attr("height", height)
+                .append("g")
+                .attr("transform", `translate(${width/2}, ${height/2})`);
+            
+            // 創建層級佈局 - 使用緊湊樹狀佈局避免重疊
+            const root = d3.hierarchy(mindmapData);
+            const treeLayout = d3.tree().size([2 * Math.PI, Math.min(width, height) / 2 - 100]);
+            
+            // 計算節點位置
+            treeLayout(root);
+            
+            // 添加連線
+            svg.append("g")
+                .attr("fill", "none")
+                .attr("stroke", "#c5cae9")
+                .attr("stroke-width", 2)
+                .attr("class", "link")
+                .selectAll("path")
+                .data(root.links())
+                .join("path")
+                .attr("d", d3.linkRadial()
+                    .angle(d => d.x)
+                    .radius(d => d.y)
+                );
+            
+            // 添加節點
+            const node = svg.append("g")
+                .selectAll("g")
+                .data(root.descendants())
+                .join("g")
+                .attr("transform", d => `
+                    translate(${radialToCartesian(d.x, d.y)})
+                `);
+            
+            // 添加節點圓圈
+            node.append("circle")
+                .attr("r", d => d.data.children ? 10 : 7)
+                .attr("fill", d => d.data.color || "#2c3e50")
+                .attr("stroke", "#fff")
+                .attr("stroke-width", 2.5)
+                .style("cursor", "pointer")
+                .on("click", function(event, d) {
+                    // 顯示節點詳情
+                    showNodeDetails(d.data);
+                    
+                    // 高亮當前節點
+                    node.select("circle").attr("stroke-width", 2.5);
+                    d3.select(this).attr("stroke-width", 5);
+                });
+            
+            // 添加節點文本 - 使用更智能的文本放置避免重疊
+            node.append("text")
+                .attr("dy", d => d.children ? "-1.2em" : "1.2em")
+                .attr("x", d => {
+                    // 根據節點位置決定文本偏移方向
+                    const angle = d.x;
+                    if (angle > Math.PI/2 && angle < 3*Math.PI/2) {
+                        return -5; // 左側節點文本左對齊
+                    } else {
+                        return 5; // 右側節點文本右對齊
+                    }
+                })
+                .attr("text-anchor", d => {
+                    const angle = d.x;
+                    if (angle > Math.PI/2 && angle < 3*Math.PI/2) {
+                        return "end"; // 左側節點文本右對齊
+                    } else {
+                        return "start"; // 右側節點文本左對齊
+                    }
+                })
+                .attr("paint-order", "stroke")
+                .attr("stroke", "#fff")
+                .attr("stroke-width", 4)
+                .attr("stroke-linejoin", "round")
+                .text(d => d.data.name)
+                .style("font-size", d => d.depth === 0 ? "18px" : (d.depth === 1 ? "16px" : "14px"))
+                .style("font-weight", d => d.depth <= 1 ? "600" : "500")
+                .style("fill", d => d.depth === 0 ? "#fff" : "#2c3e50")
+                .style("cursor", "pointer")
+                .style("max-width", "150px")
+                .call(wrapText, 120) // 包裝文本避免過長
+                .on("click", function(event, d) {
+                    // 顯示節點詳情
+                    showNodeDetails(d.data);
+                    
+                    // 高亮當前節點
+                    node.select("circle").attr("stroke-width", 2.5);
+                    d3.select(d3.select(this).node().parentNode).select("circle").attr("stroke-width", 5);
+                });
+            
+            // 轉換極坐標為直角坐標
+            function radialToCartesian(angle, radius) {
+                return [
+                    Math.cos(angle - Math.PI / 2) * radius,
+                    Math.sin(angle - Math.PI / 2) * radius
+                ];
+            }
+            
+            // 文本換行函數 - 避免文本過長導致重疊
+            function wrapText(selection, width) {
+                selection.each(function() {
+                    const text = d3.select(this);
+                    const words = text.text().split(/\s+/).reverse();
+                    let word;
+                    let line = [];
+                    let lineNumber = 0;
+                    const lineHeight = 1.2; // ems
+                    const y = text.attr("y");
+                    const dy = parseFloat(text.attr("dy"));
+                    let tspan = text.text(null)
+                        .append("tspan")
+                        .attr("x", text.attr("x"))
+                        .attr("y", y)
+                        .attr("dy", dy + "em");
+                    
+                    while (word = words.pop()) {
+                        line.push(word);
+                        tspan.text(line.join(" "));
+                        if (tspan.node().getComputedTextLength() > width && line.length > 1) {
+                            line.pop();
+                            tspan.text(line.join(" "));
+                            line = [word];
+                            tspan = text.append("tspan")
+                                .attr("x", text.attr("x"))
+                                .attr("y", y)
+                                .attr("dy", ++lineNumber * lineHeight + dy + "em")
+                                .text(word);
+                        }
+                    }
+                });
+            }
+            
+            // 初始顯示根節點信息
+            setTimeout(() => {
+                showNodeDetails(mindmapData);
+                // 高亮根節點
+                d3.select(node.nodes()[0]).select("circle").attr("stroke-width", 5);
+            }, 500);
+        }
+        
+        // 顯示節點詳細信息
+        function showNodeDetails(nodeData) {
+            const container = document.getElementById('node-details-container');
+            const defaultInfo = document.getElementById('default-info');
+            
+            // 隱藏默認信息
+            defaultInfo.style.display = 'none';
+            
+            if (!nodeData.details) {
+                container.innerHTML = `
+                    <div class="node-details active">
+                        <div class="detail-header">
+                            <h3 class="detail-title">${nodeData.name}</h3>
+                            <p class="detail-subtitle">暫無該節點的詳細資料</p>
+                        </div>
+                        <div class="resource-links">
+                            <h4><i class="fas fa-external-link-alt"></i> 相關資源連結</h4>
+                            <p>暫無相關資源連結</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 生成資源連結HTML - 只顯示WHO病原體優先級列表
+            let resourcesHTML = '';
+            if (nodeData.details.resources && nodeData.details.resources.length > 0) {
+                resourcesHTML = '<h4><i class="fas fa-external-link-alt"></i> 相關資源連結</h4>';
+                nodeData.details.resources.forEach(resource => {
+                    resourcesHTML += `
+                        <a href="${resource.url}" target="_blank" class="resource-link">
+                            <i class="fas fa-link"></i>
+                            <div class="resource-text">${resource.name}</div>
+                            <i class="fas fa-chevron-right resource-arrow"></i>
+                        </a>`;
+                });
+            }
+            
+            // 顯示節點詳情
+            container.innerHTML = `
+                <div class="node-details active">
+                    <div class="detail-header">
+                        <h3 class="detail-title">${nodeData.details.title}</h3>
+                        <p class="detail-subtitle">點擊下方連結查看詳細資料來源</p>
+                    </div>
+                    <div class="detail-content">
+                        ${nodeData.details.content}
+                    </div>
+                    <div class="resource-links">
+                        ${resourcesHTML}
+                    </div>
+                </div>
+            `;
+            
+            // 滾動到頂部
+            container.scrollTop = 0;
+        }
+        
+        // 初始化腦圖
+        window.addEventListener('DOMContentLoaded', () => {
+            initMindmap();
+            
+            // 初始顯示根節點信息
+            showNodeDetails(mindmapData);
+        });
+        
+        // 窗口大小調整時重新渲染腦圖
+        let resizeTimeout;
+        window.addEventListener('resize', function() {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                initMindmap();
+            }, 250);
+        });
+    </script>
+</body>
+</html>
